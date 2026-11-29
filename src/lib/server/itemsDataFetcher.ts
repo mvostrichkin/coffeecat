@@ -1,6 +1,6 @@
 import { db } from '#lib/server/db/index.ts';
 import { eq, type InferInsertModel, sql, getTableColumns } from 'drizzle-orm';
-import { items, suppliers, invoices, invoiceItems, stocks } from '#lib/server/db/schema.ts';
+import { items, suppliers, invoices, invoiceItems, stocks, receipts, receiptsItems } from '#lib/server/db/schema.ts';
 import { OFD_TOKEN } from '$app/env/private';
 
 // Items
@@ -70,7 +70,7 @@ export const addInvoice = async (invoice: any) => {
     received_at: invoice.received_at,
     supplier_id: 6,
     supplier_name_snapshot: 'ООО Сенсорика',
-    items_count_snapshot: 2,
+    items_count_snapshot : 2,
     total_price_snapshot: '50'
 });
   return result; 
@@ -87,21 +87,39 @@ export const fetchOFD = async () => {
   // console.log(kkms);
 
   const shiftsData = await OFDgetShifts(token);
+  const transactions = [];
 
-  console.log('shifts today:');
-  shiftsData.kkmShifts.forEach(async (shift) => {
-    console.log(`shift number ${shift.shiftNumber}`);
-    let transactionsData = await OFDgetTransactions(token, shift.shiftNumber);
-    console.log('transactions in this shift:');
-    transactionsData.documents.forEach(transaction => {
-      console.log('Чек на сумму:');
-      console.log(transaction.ticket.totalSum);
-    });
-  });
-  // console.log(shiftsData.kkmShifts[0].shiftCounters);
+  for (let shift of shiftsData.kkmShifts) {
+    let transactionsDataRaw = await OFDgetTransactions(token, shift.shiftNumber);
+
+    for (let transaction of transactionsDataRaw.documents) {
+      console.log('push transaction');
+      transactions.push(transaction);
+    }
+  }
+
+  // TODO filter transactions
+  console.log('transaction array:');
+  console.log(transactions);
+
+  const result = insertTransactions(transactions);
 
   return { result: 'success' };
 }
+
+const insertTransactions = async (transactions) => {
+  for (let transaction of transactions) {
+    console.log('transaction being processed');
+    const id = `${transaction.fiscalDriveNumber}_${transaction.fiscalDocumentNumber}`;
+    const result = await db.insert(receipts).values({
+      external_id: id,
+      raw: JSON.stringify(transaction),
+      sumSnapshot: transaction.ticket.totalSum
+    }).onConflictDoNothing({ target: receipts.external_id });
+  }
+
+  return { result: 'success' };
+};
 
 const OFDgetToken = async () => {
   const response = await fetch(
@@ -216,7 +234,7 @@ const OFDgetKkms = async (token: string) => {
 const OFDgetShifts = async (token: string) => {
   const params = new URLSearchParams({
     dateFrom: '2026-11-27T00:00:00.000',
-    dateTo: '2026-11-27T23:59:59',
+    dateTo: '2026-11-29T23:59:59',
     retailPlaceId: '1784104',
     regId: '0009880487010125'
   });

@@ -79,7 +79,7 @@ export const receipts = pgTable('receipts', {
 export const receiptsItems = pgTable('receipts_items', {
   id: serial('id').primaryKey(),
   receiptId: integer('receipt_id').notNull().references(() => receipts.id, { onDelete: 'cascade' }),
-  itemId: integer('item_id').notNull().references(() => items.id, { onDelete: 'restrict' }),
+  itemId: integer('item_id').references(() => items.id, { onDelete: 'restrict' }),
   quantity: integer('quantity').notNull(),
   unitPriceSnapshot: numeric('unit_price_snapshot', { precision: 6, scale: 2 }),
   nameSnapshot: text('name_snapshot').notNull(),
