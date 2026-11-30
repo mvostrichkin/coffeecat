@@ -11,13 +11,24 @@ export const getItems = async () => {
 
 export const getItemById = async (id: number) => {
   const result = await db.select({ ...getTableColumns(items), stock: stocks.quantity }).from(items).where(eq(items.id, id)).leftJoin(stocks, eq(items.id, stocks.item_id)).limit(1);
+  console.log(`Result of ID search: ${result}`);
   return result[0];
 }
 
+// export const addItem = async (item: InferInsertModel<typeof items>) => {
+//   const result = await db.insert(items).values(item).returning({ insertedId: items.id, name: items.name });;
+//   return result; 
+// }
+
 export const addItem = async (item: InferInsertModel<typeof items>) => {
-  const result = await db.insert(items).values(item).returning({ insertedId: items.id, name: items.name });;
+  const result = await db.transaction(async (tx) => {
+    const inserted = await tx.insert(items).values(item).returning({ insertedId: items.id, name: items.name });
+    await tx.insert(stocks).values({ item_id: inserted[0].insertedId });
+    return inserted[0];
+  });
   return result; 
 }
+
 
 export const deleteItem = async (id: number) => {
   const result = await db.delete(items).where(eq(items.id, id)).returning({ deletedName: items.name });
@@ -99,8 +110,8 @@ export const fetchOFD = async () => {
   }
 
   // TODO filter transactions
-  console.log('transaction array:');
-  console.log(transactions);
+  // console.log('transaction array:');
+  // console.log(transactions);
 
   const result = insertTransactions(transactions);
 
@@ -108,14 +119,51 @@ export const fetchOFD = async () => {
 }
 
 const insertTransactions = async (transactions) => {
+  const itemDatabase = await getItems();
+  const itemDatabaseMap = new Map<string, number>();
+
+  for (let dbItem of itemDatabase) {
+    itemDatabaseMap.set(dbItem.name, dbItem.id);
+  }
+
   for (let transaction of transactions) {
     console.log('transaction being processed');
+    console.log(`${transaction.transactionDate}+03:00`);
+    console.log(`Operation type: ${transaction.ticket.operationType}`);
+
+    if (transaction.ticket.operationType !== 1) {
+      console.log('Skip the transaction.');
+      continue;
+    }
+
     const id = `${transaction.fiscalDriveNumber}_${transaction.fiscalDocumentNumber}`;
-    const result = await db.insert(receipts).values({
+    const receiptResult = await db.insert(receipts).values({
       external_id: id,
+      date: new Date(`${transaction.transactionDate}+03:00`),
       raw: JSON.stringify(transaction),
       sumSnapshot: transaction.ticket.totalSum
-    }).onConflictDoNothing({ target: receipts.external_id });
+    }).onConflictDoNothing({ target: receipts.external_id }).returning({ insertedId: receipts.id });
+
+    if (receiptResult.length === 0) {
+      console.log('Transaction already exists, skip.\n');
+      continue;
+    }
+
+    let items = [];
+    
+    for (let item of transaction.ticket.items) {
+      items.push({
+        receiptId: receiptResult[0].insertedId,
+        quantity: item.quantity,
+        unitPriceSnapshot: item.price,
+        nameSnapshot: item.name,
+        itemId: itemDatabaseMap.get(item.name) ?? null
+      });
+    }
+
+    console.log(`${items.length} items added in receipts_items table.`);
+
+    await db.insert(receiptsItems).values(items);
   }
 
   return { result: 'success' };
@@ -233,7 +281,7 @@ const OFDgetKkms = async (token: string) => {
 // }
 const OFDgetShifts = async (token: string) => {
   const params = new URLSearchParams({
-    dateFrom: '2026-11-27T00:00:00.000',
+    dateFrom: '2026-11-28T00:00:00.000',
     dateTo: '2026-11-29T23:59:59',
     retailPlaceId: '1784104',
     regId: '0009880487010125'

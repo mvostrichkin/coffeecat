@@ -14,6 +14,6 @@ export const actions = {
         sellingPrice: String(price)
       });
       console.log(result);
-      return { success: true, id: result[0].insertedId, name: result[0].name };
+      return { success: true, id: result.insertedId, name: result.name };
     }
 } satisfies Actions;

@@ -14,6 +14,7 @@ export const items = pgTable("items", {
   external_id: integer("external_id").unique().notNull(),
   name: text("name").notNull(),
   sellingPrice: numeric("selling_price", { precision: 6, scale: 2 }).notNull(),
+  shelfLife: integer('shelf_like')
 });
 
 export const stocks = pgTable("stocks", {
@@ -70,6 +71,7 @@ export const writeoffsItems = pgTable("writeoffs_items", {
 
 export const receipts = pgTable('receipts', {
   id: serial('id').primaryKey(),
+  date: timestamp({ withTimezone: true, mode: 'date' }).notNull(),
   external_id: text('external_id').notNull().unique(),
   raw: jsonb('raw').notNull(),
   type: text('type').default('sell'),
