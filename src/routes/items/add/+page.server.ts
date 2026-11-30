@@ -7,11 +7,13 @@ export const actions = {
       const id = data.get('id');
       const name = data.get('name');
       const price = data.get('price');
+      const shelfLife = Number(data.get('shelflife'));
 
       const result = await addItem({
         external_id: Number(id),
         name: String(name),
-        sellingPrice: String(price)
+        sellingPrice: String(price),
+        shelfLife: shelfLife > 0 ? shelfLife : null
       });
       console.log(result);
       return { success: true, id: result.insertedId, name: result.name };
