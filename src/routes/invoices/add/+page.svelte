@@ -68,12 +68,12 @@
 </script>
 
 <div class="flex flex-col gap-4">
-  {#if form?.success}
+  {#if form?.result === 'success'}
     <!-- this message is ephemeral; it exists because the page was rendered in
           response to a form submission. it will vanish if the user reloads -->
     <p class="rounded-md flex flex-col bg-green-500 p-4 text-lg text-white font-bold">
       Поставка успешно добавлена!
-    <a href="/invoices/{form.id}" class="underline">{form.name}</a>
+    <a href="/invoices/{form.invoiceId}" class="underline">Открыть</a>
     </p>
   {/if}
 

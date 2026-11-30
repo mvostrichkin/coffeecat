@@ -14,17 +14,17 @@ export const actions = {
       const supplierId = data.get('supplier_id');
       const items = data.get('items');
 
-      console.log('we\'re about to add the following');
-      console.log(invoiceDate);
-      console.log(supplierId);
-      console.log(items);
-      console.log('end');
+      // console.log('we\'re about to add the following');
+      // console.log(invoiceDate);
+      // console.log(supplierId);
+      // console.log(items);
+      // console.log('end');
 
       const invoiceResult = await addInvoice({
         received_at: typeof invoiceDate === 'string' ? new Date(invoiceDate) : undefined,
         supplierId: supplierId,
         items: JSON.parse(<string>items)
       });
-      return { success: true };
+      return invoiceResult;
     }
 } satisfies Actions;

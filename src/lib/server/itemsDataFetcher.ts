@@ -129,7 +129,42 @@ export const addInvoice = async (invoice: any) => {
 
   const itemsResult = await db.insert(invoiceItems).values(updatedItems);
 
-  return { result: 'success' };
+  return { result: 'success', invoiceId: invoiceResult[0].invoiceId };
+}
+
+export const postInvoice = async (invoiceId:number) => {
+  const invoiceItemsData = await db.select().from(invoiceItems).where(eq(invoiceItems.invoice_id, invoiceId));
+  const stockDeltas: { itemId: number; delta: number }[] = [];
+
+  for (let invoiceItem of invoiceItemsData) {
+    stockDeltas.push({
+      itemId: invoiceItem.item_id,
+      delta: invoiceItem.quantity
+    });
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const statusUpdate = await db.update(invoices).set({
+      status: 'posted'
+    });
+
+    for (let stockDelta of stockDeltas) {
+      const stockUpdate = await db.update(stocks).set({
+        quantity: sql`${stocks.quantity} + ${stockDelta.delta}`
+      }).where(eq(stocks.item_id, stockDelta.itemId));
+    }
+
+    return { success: true };
+  });
+  return result;
+}
+
+export const unpostInvoice = async () => {
+
+}
+
+export const archiveInvoice = async () => {
+
 }
 
 export const fetchOFD = async () => {

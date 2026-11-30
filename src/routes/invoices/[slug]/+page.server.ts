@@ -1,4 +1,4 @@
-import { getInvoiceById } from '#lib/server/itemsDataFetcher.ts';
+import { getInvoiceById, postInvoice } from '#lib/server/itemsDataFetcher.ts';
 import type { Actions } from './$types';
 import { redirect } from '@sveltejs/kit';
 
@@ -7,19 +7,15 @@ export const load = async ({ params }) => {
   return { invoice };
 }
 
-// export const actions = {
-//   deleteSupplier: async({ params }) => {
-//     try {
-//       const result = await deleteSupplier(parseInt(params.slug));
-//     } catch (error) {
-//       return { success: false, error: 'Невозможно удалить поставщика, от которого есть поставки.' };
-//     }
-
-//     redirect(303, `/suppliers`);
-//   },
-//   archiveSupplier: async({ params, request }) => {
-//     const data = await request.formData();
-//     console.log(data.get('archive'));
-//     const result = await archiveSupplier(parseInt(params.slug), data.get('archive') !== null);
-//   }
-// } satisfies Actions;
+export const actions = {
+  post: async({ params }) => {
+    const result = await postInvoice(<number><unknown>params.slug);
+    return result;
+  },
+  unpost: async ({ params }) => {
+    return { success: true }
+  },
+  archive: async ({ params }) => {
+    return { success: true }
+  }
+} satisfies Actions;
