@@ -14,7 +14,7 @@ export const items = pgTable("items", {
   external_id: integer("external_id").unique().notNull(),
   name: text("name").notNull(),
   sellingPrice: numeric("selling_price", { precision: 6, scale: 2 }).notNull(),
-  shelfLife: integer('shelf_like')
+  shelfLife: integer('shelf_life')
 });
 
 export const stocks = pgTable("stocks", {
@@ -85,4 +85,9 @@ export const receiptsItems = pgTable('receipts_items', {
   quantity: integer('quantity').notNull(),
   unitPriceSnapshot: numeric('unit_price_snapshot', { precision: 6, scale: 2 }),
   nameSnapshot: text('name_snapshot').notNull(),
+});
+
+export const system = pgTable('system', {
+  id: serial('id').primaryKey(),
+  updatedAt: timestamp({ withTimezone: true, mode: 'date'}).default(sql`NOW()`)
 });

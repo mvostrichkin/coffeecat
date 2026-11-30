@@ -33,7 +33,7 @@
     <label for="shelflife">
       Стандартный срок годности (дней):
     </label>
-    <input type="text" name="shelflife" placeholder="3" class="border-gray-500 border-2 rounded-full px-4 py-2">
+    <input type="text" name="shelflife" placeholder="0" class="border-gray-500 border-2 rounded-full px-4 py-2">
     <button class="rounded-full bg-gray-700 px-4 py-2 font-bold text-white text-lg">Добавить товар</button>
   </form>
 </div>

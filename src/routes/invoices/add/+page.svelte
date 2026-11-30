@@ -16,7 +16,7 @@
   let it = $derived<formItem[]>(data.items);
   let items = $state(it);
 
-  console.log(items);
+  // console.log(items);
 
   const now = new Date();
   const localTime = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
@@ -38,10 +38,30 @@
     }
   }
 
+  function deleteItem(item: formItem) {
+    const existingItem = formItems.find((formItem) => formItem.id === item.id);
+    
+    if (existingItem) {
+      existingItem.quantity = existingItem.quantity ? existingItem.quantity - 1 : 1;
+    } else {
+      const availableItem = items.find((availableItem) => availableItem.id === item.id);
+      availableItem.visible = availableItem.visible ? !availableItem.visible : false;
+      console.log(`availableItem: ${JSON.stringify(availableItem)}`);
+      item.quantity = 1;
+      formItems.push(item);
+    }
+
+    if (existingItem?.quantity === 0) {
+      const available = items.find((available) => available.id === item.id);
+      available.visible = true;
+      formItems.splice(formItems.indexOf(existingItem), 1);
+    }
+  }
+
   function changePrice(id: number, newPrice: number) {
     const item = formItems.find((formItem) => formItem.id === id);
 
-    console.log(item);
+    // console.log(item);
 
     item.sellingPrice = newPrice;
   }
@@ -51,7 +71,7 @@
   {#if form?.success}
     <!-- this message is ephemeral; it exists because the page was rendered in
           response to a form submission. it will vanish if the user reloads -->
-    <p class="flex flex-col bg-green-500 p-4 text-lg text-white font-bold">
+    <p class="rounded-md flex flex-col bg-green-500 p-4 text-lg text-white font-bold">
       Поставка успешно добавлена!
     <a href="/invoices/{form.id}" class="underline">{form.name}</a>
     </p>
@@ -75,21 +95,37 @@
 
     <input type="hidden" name="items" value="{JSON.stringify(formItems)}">
 
+    <div class="flex flex-row flex-wrap gap-2">
     {#each items as item}
-        <div onclick={() => { addItem(item)}}>{item.name}{item.visible}</div>
+      {#if item.visible != false}
+        <div class="rounded-full px-4 py-2 cursor-pointer bg-gray-300" onclick={() => { addItem(item)}}>{item.name}</div>
+      {/if}
     {/each}
+    </div>
 
       {#if formItems.length > 0}
       Добавленные товары:
-      <div class="flex flex-col gap-4">
+      <div class="flex flex-row flex-wrap gap-4">
       {#each formItems as formItem}
-        <div class="bg-purple-400 rounded-full p-4">{formItem.quantity} x {formItem.name}
-          <input type="number" name="piece_price" value={formItem.sellingPrice} onchange={(e) => { changePrice(formItem.id, parseFloat(e.target.value)); }}>
+        <div class="shadow-lg flex flex-col justify-between gap-2 align-center bg-violet-300 rounded-md p-4">
+          <span class="flex-1">{formItem.name}</span>
+          <div class="bg-white rounded-full p-2 flex flex-row">
+            🪙 
+            <input type="number" class="width-auto" name="piece_price" value={formItem.sellingPrice} onchange={(e) => { changePrice(formItem.id, parseFloat(e.target.value)); }}>
+          </div>
+          <div class="flex flex-row items-center gap-2">
+            <div class="flex-1 text-center font-bold ">{formItem.quantity} шт.</div>
+            <div class="bg-white rounded-full px-4 py-2 cursor-pointer" onclick={() => {deleteItem(formItem)}}>-</div>
+            <div class="bg-white rounded-full px-4 py-2 cursor-pointer" onclick={() => {addItem(formItem)}}>+</div>
+          </div>
         </div>
       {/each}
       </div>
       {/if}
 
-    <button class="rounded-full bg-gray-700 px-4 py-2 font-bold text-white text-lg">Добавить товар</button>
+    <!-- <div>
+      { JSON.stringify(formItems) }
+    </div> -->
+    <button class="rounded-full shadow-lg bg-gray-700 px-4 py-2 font-bold text-white text-lg">Сохранить и провести</button>
   </form>
 </div>

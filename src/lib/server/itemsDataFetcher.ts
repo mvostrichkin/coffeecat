@@ -1,6 +1,15 @@
 import { db } from '#lib/server/db/index.ts';
 import { eq, type InferInsertModel, sql, getTableColumns } from 'drizzle-orm';
-import { items, suppliers, invoices, invoiceItems, stocks, receipts, receiptsItems } from '#lib/server/db/schema.ts';
+import {
+  items,
+  suppliers,
+  invoices,
+  invoiceItems,
+  stocks,
+  receipts,
+  receiptsItems,
+  system
+} from '#lib/server/db/schema.ts';
 import { OFD_TOKEN } from '$app/env/private';
 
 // Items
@@ -77,14 +86,50 @@ export const getInvoiceById = async (id: number) => {
 }
 
 export const addInvoice = async (invoice: any) => {
-  const result = await db.insert(invoices).values({
+  const date = invoice.date;
+  const supplierId = invoice.supplierId;
+  const itemsArray = [];
+  // let totalItemsQty = 0;
+  let totalItemsSum = 0;
+
+  for (let item of invoice.items) {
+    totalItemsSum += item.sellingPrice * item.quantity;
+  }
+
+  const invoiceResult = await db.insert(invoices).values({
     received_at: invoice.received_at,
-    supplier_id: 6,
-    supplier_name_snapshot: 'ООО Сенсорика',
-    items_count_snapshot : 2,
-    total_price_snapshot: '50'
-});
-  return result; 
+    supplier_id: invoice.supplierId,
+    supplier_name_snapshot: 'Название-заглушка',
+    items_count_snapshot : invoice.items.length,
+    total_price_snapshot: totalItemsSum
+  }).returning({ invoiceId: invoices.id });
+
+  // console.log('IM HEEERE');
+  // console.log(itemsArray);
+
+  const updatedItems = [];
+
+  for (let i of invoice.items) {
+    updatedItems.push({
+      invoice_id: invoiceResult[0].invoiceId,
+      item_id: i.id,
+      quantity: i.quantity,
+      unit_price: i.sellingPrice,
+      name_snapshot: i.name
+    });
+  }
+
+  // console.log('updated items length');
+  // console.log(updatedItems.length);
+  // console.log('invoice items length');
+  // console.log(invoice.items.length);
+
+  // console.log('updated');
+  // console.log(updatedItems);
+
+  const itemsResult = await db.insert(invoiceItems).values(updatedItems);
+
+  return { result: 'success' };
 }
 
 export const fetchOFD = async () => {
@@ -115,7 +160,14 @@ export const fetchOFD = async () => {
 
   const result = insertTransactions(transactions);
 
+  const lastUpdate = await db.insert(system).values({ id: 1, updatedAt: sql`now()` }).onConflictDoUpdate({ target: system.id, set: { updatedAt: sql`now()` } });
+
   return { result: 'success' };
+}
+
+export const getLastUpdateTime = async () => {
+  const result = await db.select({ updatedAt: system.updatedAt }).from(system).where(eq(system.id, 1));
+  return result[0].updatedAt;
 }
 
 const insertTransactions = async (transactions) => {
