@@ -3,6 +3,7 @@ import type { Actions } from './$types';
 import { redirect } from '@sveltejs/kit';
 
 export const load = async ({ params }) => {
+  console.log(`Invoice ID: ${params.slug}`);
   const invoice = await getInvoiceById(params.slug);
   return { invoice };
 }

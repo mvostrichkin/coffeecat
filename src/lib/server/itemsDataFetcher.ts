@@ -80,7 +80,7 @@ export const getInvoices = async () => {
 }
 
 export const getInvoiceById = async (id: number) => {
-  const invoiceData = await db.select().from(invoices).limit(1);
+  const invoiceData = await db.select().from(invoices).where(eq(invoices.id, id));
   const invoiceItemsData = await db.select().from(invoiceItems).where(eq(invoiceItems.invoice_id, id));
   return { invoice: invoiceData[0], items: invoiceItemsData };
 }
@@ -144,14 +144,19 @@ export const postInvoice = async (invoiceId:number) => {
   }
 
   const result = await db.transaction(async (tx) => {
-    const statusUpdate = await db.update(invoices).set({
+    const statusUpdate = await tx.update(invoices).set({
       status: 'posted'
     });
 
     for (let stockDelta of stockDeltas) {
-      const stockUpdate = await db.update(stocks).set({
+      const stockUpdate = await tx.update(stocks).set({
         quantity: sql`${stocks.quantity} + ${stockDelta.delta}`
-      }).where(eq(stocks.item_id, stockDelta.itemId));
+      }).where(eq(stocks.item_id, stockDelta.itemId))
+        .returning({ itemId: stocks.item_id });
+
+      if (stockUpdate.length === 0) {
+        tx.rollback();
+      }
     }
 
     return { success: true };

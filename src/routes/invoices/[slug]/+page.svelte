@@ -5,7 +5,7 @@
 
   let invoiceData = $derived(data.invoice);
 
-  console.log(invoiceData);
+  // console.log(invoiceData);
 </script>
 
 <div class="flex flex-col gap-4 border-2 border-gray-300 rounded-xl p-4">
