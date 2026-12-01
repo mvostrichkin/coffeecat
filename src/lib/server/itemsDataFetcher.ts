@@ -233,6 +233,22 @@ export const fetchOFD = async () => {
   return { result: 'success' };
 }
 
+const updateStocks = async (stockDeltas: {itemId: number, delta: number}[]) => {
+  const result = [];
+
+  for (const { itemId, delta } of stockDeltas) {
+    const stockUpdate = await db.update(stocks).set({
+      quantity: sql`${stocks.quantity} + ${delta}`
+    }).where(eq(stocks.item_id, itemId)).returning({ itemId: stocks.item_id });
+
+    result.push(...stockUpdate);
+
+    console.log(`OFD: Updated stock for itemId ${itemId} with delta ${delta}.\n`);
+  }
+
+  return result;
+}
+
 export const getLastUpdateTime = async () => {
   const result = await db.select({ updatedAt: system.updatedAt }).from(system).where(eq(system.id, 1));
   return result[0].updatedAt;
@@ -265,7 +281,7 @@ const insertTransactions = async (transactions) => {
     }).onConflictDoNothing({ target: receipts.external_id }).returning({ insertedId: receipts.id });
 
     if (receiptResult.length === 0) {
-      console.log('Transaction already exists, skip.\n');
+      console.log('OFD: Transaction already exists, skip.\n');
       continue;
     }
 
@@ -284,6 +300,16 @@ const insertTransactions = async (transactions) => {
     console.log(`${items.length} items added in receipts_items table.`);
 
     await db.insert(receiptsItems).values(items);
+
+    let itemsStocks = [];
+
+    for (let item of items) {
+      if (item.itemId) {
+        itemsStocks.push({ itemId: item.itemId, delta: -item.quantity });
+      }
+    }
+
+    const updateStocksResult = await updateStocks(itemsStocks);
   }
 
   return { result: 'success' };
