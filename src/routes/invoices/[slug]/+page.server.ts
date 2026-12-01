@@ -1,4 +1,4 @@
-import { getInvoiceById, postInvoice } from '#lib/server/itemsDataFetcher.ts';
+import { getInvoiceById, postInvoice, unpostInvoice } from '#lib/server/itemsDataFetcher.ts';
 import type { Actions } from './$types';
 import { redirect } from '@sveltejs/kit';
 
@@ -14,7 +14,8 @@ export const actions = {
     return result;
   },
   unpost: async ({ params }) => {
-    return { success: true }
+    const result = await unpostInvoice(<number><unknown>params.slug);
+    return result;
   },
   archive: async ({ params }) => {
     return { success: true }

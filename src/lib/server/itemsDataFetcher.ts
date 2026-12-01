@@ -146,7 +146,7 @@ export const postInvoice = async (invoiceId:number) => {
   const result = await db.transaction(async (tx) => {
     const statusUpdate = await tx.update(invoices).set({
       status: 'posted'
-    });
+    }).where(eq(invoices.id, invoiceId));
 
     for (let stockDelta of stockDeltas) {
       const stockUpdate = await tx.update(stocks).set({
@@ -164,8 +164,36 @@ export const postInvoice = async (invoiceId:number) => {
   return result;
 }
 
-export const unpostInvoice = async () => {
+export const unpostInvoice = async (invoiceId:number) => {
+  const invoiceItemsData = await db.select().from(invoiceItems).where(eq(invoiceItems.invoice_id, invoiceId));
+  const stockDeltas: { itemId: number; delta: number }[] = [];
 
+  for (let invoiceItem of invoiceItemsData) {
+    stockDeltas.push({
+      itemId: invoiceItem.item_id,
+      delta: -invoiceItem.quantity
+    });
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const statusUpdate = await tx.update(invoices).set({
+      status: 'draft'
+    }).where(eq(invoices.id, invoiceId));
+
+    for (let stockDelta of stockDeltas) {
+      const stockUpdate = await tx.update(stocks).set({
+        quantity: sql`${stocks.quantity} + ${stockDelta.delta}`
+      }).where(eq(stocks.item_id, stockDelta.itemId))
+        .returning({ itemId: stocks.item_id });
+
+      if (stockUpdate.length === 0) {
+        tx.rollback();
+      }
+    }
+
+    return { success: true };
+  });
+  return result;
 }
 
 export const archiveInvoice = async () => {

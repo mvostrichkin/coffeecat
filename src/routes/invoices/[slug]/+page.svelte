@@ -21,7 +21,13 @@
   {#if invoiceData.invoice.status === 'draft'}
     <div class="flex flex-row gap-2">
       <form action="?/post" method="post"><button class="bg-violet-900 text-white p-4 rounded-full">Провести</button></form>
-      <button class="bg-red-600 text-white p-4 rounded-full">Архивировать</button>
+      <!-- <button class="bg-red-600 text-white p-4 rounded-full">Архивировать</button> -->
+    </div>
+  {/if}
+  {#if invoiceData.invoice.status === 'posted'}
+    <div class="flex flex-row gap-2">
+      <form action="?/unpost" method="post"><button class="bg-violet-900 text-white p-4 rounded-full">Отменить проведение</button></form>
+      <!-- <button class="bg-red-600 text-white p-4 rounded-full">Архивировать</button> -->
     </div>
   {/if}
 </div>
